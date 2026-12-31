@@ -49,7 +49,7 @@ def _load_api():
 
 def _client():
     app = FastAPI()
-    app.include_router(_load_api().router, prefix="/api/plugins/shortrizz")
+    app.include_router(_load_api()._routes, prefix="/api/plugins/shortrizz")
     return TestClient(app)
 
 
@@ -298,7 +298,7 @@ def test_route_hides_unexpected_errors(tmp_path, monkeypatch):
 
     monkeypatch.setattr(api, "health", boom)
     app = FastAPI()
-    app.include_router(api.router, prefix="/api/plugins/shortrizz")
+    app.include_router(api._routes, prefix="/api/plugins/shortrizz")
     body = TestClient(app).get("/api/plugins/shortrizz/health").json()
     assert body["ok"] is False
     assert SECRET not in json.dumps(body)

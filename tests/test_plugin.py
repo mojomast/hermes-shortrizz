@@ -22,10 +22,11 @@ def load_plugin():
 
 def test_manifest_matches_registered_tools_and_skill():
     manifest = yaml.safe_load((ROOT / "plugin.yaml").read_text())
-    ctx = FakeCtx(); load_plugin().register(ctx)
-    assert sorted(ctx.tools) == sorted(manifest["provides_tools"])
-    assert "shortrizz-clipper" in ctx.skills
-    skill = ctx.skills["shortrizz-clipper"].read_text()
+    mod = load_plugin()
+    assert sorted(t.name for t in mod.plugin.tools) == sorted(manifest["provides_tools"])
+    skills = {e.name: e for e in mod.plugin.extensions}
+    assert "shortrizz-clipper" in skills
+    skill = (ROOT / skills["shortrizz-clipper"].path).read_text()
     assert H.SKILL_ID in skill and skill.startswith("---")
     py = (ROOT / "pyproject.toml").read_text()
     for dep in manifest["python_dependencies"]:
@@ -36,10 +37,10 @@ def test_plugin_yaml_declares_version_tools_and_secret():
     from shortrizz.secrets import DECLARED_SECRETS
     manifest = yaml.safe_load((ROOT / "plugin.yaml").read_text())
     assert manifest["name"] == "shortrizz"
-    assert manifest["version"] == __version__ == "0.6.0"
-    assert manifest["requires_hermes"] == ">=0.23.0"
+    assert manifest["version"] == __version__ == "0.7.0"
+    assert manifest["requires_hermes"] == ">=1.1.0"
     assert manifest["provides_hooks"] == []
-    assert manifest["provides_tools"] == list(H.TOOL_NAMES)
+    assert sorted(manifest["provides_tools"]) == sorted(H.TOOL_NAMES)
     assert len(H.TOOL_NAMES) == 6
     env = manifest["requires_env"]
     assert [item["name"] for item in env] == list(DECLARED_SECRETS) == ["OPENCODE_GO_API_KEY"]
@@ -52,7 +53,7 @@ def test_plugin_yaml_declares_version_tools_and_secret():
 def test_register_does_not_import_heavy_modules():
     for m in ("cv2", "faster_whisper"):
         sys.modules.pop(m, None)
-    load_plugin().register(FakeCtx())
+    load_plugin()
     assert "faster_whisper" not in sys.modules
 
 def call(name, **args):

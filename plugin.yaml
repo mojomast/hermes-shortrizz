@@ -1,5 +1,5 @@
 name: shortrizz
-version: "0.6.0"
+version: "0.7.0"
 description: >-
   Skill id shortrizz:shortrizz-clipper. Shortrizz is a self-hosted AI clipper,
   a sibling of Comfyrizz: give it a long video URL or file and it downloads it,
@@ -18,7 +18,7 @@ description: >-
   is a dry-run plan only; nothing is uploaded. Only clip content you have rights to.
 author: mojomast
 license: MIT
-requires_hermes: ">=0.23.0"
+requires_hermes: ">=1.1.0"
 homepage: https://github.com/mojomast/hermes-shortrizz
 tags:
   - video
@@ -29,12 +29,12 @@ tags:
 manifest_version: 2
 api_version: 1
 provides_tools:
-  - shortrizz_make_shorts
-  - shortrizz_make_highlights
-  - shortrizz_status
   - shortrizz_list_styles
-  - shortrizz_render_style
+  - shortrizz_make_highlights
+  - shortrizz_make_shorts
   - shortrizz_publish_plan
+  - shortrizz_render_style
+  - shortrizz_status
 provides_hooks: []
 requires_env:
   - name: OPENCODE_GO_API_KEY

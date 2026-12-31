@@ -39,37 +39,41 @@ def test_environ_fallback_only_without_scope(monkeypatch):
 
 
 def test_scope_hit_and_miss_do_not_read_environ(monkeypatch):
-    import types
+    from hermes_sdk.testing import FakeServices
+    from shortrizz import hermes_adapter
+
     monkeypatch.setenv("OPENCODE_GO_API_KEY", "from-env")
-    mod = types.ModuleType("agent.secret_scope")
-    mod.get_secret = lambda name, default=None: "scoped-value"
-    agent = types.ModuleType("agent")
-    agent.secret_scope = mod
-    monkeypatch.setitem(sys.modules, "agent", agent)
-    monkeypatch.setitem(sys.modules, "agent.secret_scope", mod)
-    assert secrets.get_secret("OPENCODE_GO_API_KEY") == "scoped-value"
-    mod.get_secret = lambda name, default=None: None
-    assert secrets.get_secret("OPENCODE_GO_API_KEY") is None
+    fake = FakeServices(secrets={"OPENCODE_GO_API_KEY": "scoped-value"})
+    try:
+        with hermes_adapter.bind(fake.to_services()):
+            assert secrets.get_secret("OPENCODE_GO_API_KEY") == "scoped-value"
+    finally:
+        fake.dispose()
+    fake = FakeServices(secrets={})
+    try:
+        with hermes_adapter.bind(fake.to_services()):
+            assert secrets.get_secret("OPENCODE_GO_API_KEY") is None
+    finally:
+        fake.dispose()
 
 
-def test_unscoped_secret_error_propagates(monkeypatch):
-    import types
+def test_secret_lookup_error_propagates(monkeypatch):
+    from shortrizz import hermes_adapter
 
     class UnscopedSecretError(RuntimeError):
         pass
 
-    def boom(name, default=None):
-        raise UnscopedSecretError("multiplex")
+    class Secrets:
+        def get(self, name):
+            raise UnscopedSecretError("multiplex")
 
-    mod = types.ModuleType("agent.secret_scope")
-    mod.get_secret = boom
-    agent = types.ModuleType("agent")
-    agent.secret_scope = mod
-    monkeypatch.setitem(sys.modules, "agent", agent)
-    monkeypatch.setitem(sys.modules, "agent.secret_scope", mod)
+    class Services:
+        secrets = Secrets()
+
     monkeypatch.setenv("OPENCODE_GO_API_KEY", "from-env")
-    with pytest.raises(UnscopedSecretError):
-        secrets.get_secret("OPENCODE_GO_API_KEY")
+    with hermes_adapter.bind(Services()):
+        with pytest.raises(UnscopedSecretError):
+            secrets.get_secret("OPENCODE_GO_API_KEY")
 
 
 def test_dotenv_file_is_not_read(monkeypatch, tmp_path):
