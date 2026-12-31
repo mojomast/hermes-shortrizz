@@ -24,7 +24,8 @@ def get_secret(name: str) -> str | None:
     if name not in DECLARED_SECRETS:
         return None
     try:
-        from agent.secret_scope import get_secret as scope_get
+        from . import hermes_adapter
+        scope_get = hermes_adapter.services().secrets.get
     except ImportError:
         scope_get = None
     if scope_get is not None:

@@ -145,3 +145,11 @@ async def route_repick(run_id: str, request: Request):
 @router.post("/runs/{run_id}/open")
 def route_open(run_id: str):
     return _guard(lambda: open_target(run_id))
+
+
+from shortrizz import hermes_adapter as _sdk
+
+if "router" in globals():
+    _routes = router
+    dashboard_backend = _sdk.dashboard_backend(_routes)
+    del router
